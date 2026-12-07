@@ -109,8 +109,22 @@ async function loadList(){
  S.list=j; renderList();
 }
 function renderList(){
- const j=S.list, sm=j.summary, rate=sm.total?Math.round(sm.done*100/sm.total):0;
- const f=S.filter, q=S.q.trim();
+ const j=S.list, sm=j.summary, rate=sm.total?Math.round(sm.done*100/sm.total):0, f=S.filter;
+ $("#main").innerHTML=`<div class="row"><button class="b" id="pm">‹</button><b style="font-size:18px">${monthLabel()}</b><button class="b" id="nm">›</button><span class="small">月末に在籍している入居者が対象です。入居者ごとに1回入力します。費用の欄はありません。</span></div>
+ <div class="tiles"><div class="tile"><b>${sm.total}</b><span>対象の入居者</span></div><div class="tile"><b>${sm.done}</b><span>送信済み</span></div><div class="tile"><b style="color:${sm.notyet?"#b35c00":"inherit"}">${sm.notyet}</b><span>未提出</span></div><div class="tile"><b>${rate}%</b><span>入力完了率</span></div><div class="tile"><b style="color:${sm.ngResidents?"var(--red)":"inherit"}">${sm.ngResidents}</b><span>×（問題あり）がある人</span></div></div>
+ <div class="row">${[["all","すべて"],["notyet","未提出者のみ"],["ng","×あり"],["vacant","空室・解約予定"]].map(([k,n])=>`<button class="b ${f===k?"on":""}" data-f="${k}">${n}</button>`).join("")}<input id="q" placeholder="寮名・氏名・店舗で検索" value="${esc(S.q)}" style="min-width:240px">${S.me.canEdit?`<button class="p" id="addroom" style="margin-left:auto">＋ 寮・部屋を追加</button>`:""}</div><div id="tbl"></div>`;
+ $("#pm").onclick=()=>addMonth(-1); $("#nm").onclick=()=>addMonth(1);
+ document.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{S.filter=b.dataset.f;renderList();});
+ // 入力欄は作り直さず、表だけ更新する（日本語入力の変換を壊さないため）
+ let composing=false; const q=$("#q");
+ q.addEventListener("compositionstart",()=>composing=true);
+ q.addEventListener("compositionend",e=>{composing=false;S.q=e.target.value;drawTable();});
+ q.addEventListener("input",e=>{ if(composing||e.isComposing) return; S.q=e.target.value; drawTable(); });
+ const ar=$("#addroom"); if(ar) ar.onclick=()=>editRoom(null,true);
+ drawTable();
+}
+function drawTable(){
+ const j=S.list, f=S.filter, q=S.q.trim();
  const rooms=j.rooms.filter(r=>{
   if(q&&!(r.name+r.room+r.address+r.no+r.residents.map(x=>x.name+x.store).join("")).includes(q)) return false;
   const vac=!r.residents.length||/空|解約/.test(r.state||"");
@@ -118,24 +132,17 @@ function renderList(){
   if(f==="ng") return r.residents.some(x=>x.ng>0);
   if(f==="vacant") return vac;
   return true;});
- let h=`<div class="row"><button class="b" id="pm">‹</button><b style="font-size:18px">${monthLabel()}</b><button class="b" id="nm">›</button><span class="small">月末に在籍している入居者が対象です。入居者ごとに1回入力します。費用の欄はありません。</span></div>
- <div class="tiles"><div class="tile"><b>${sm.total}</b><span>対象の入居者</span></div><div class="tile"><b>${sm.done}</b><span>送信済み</span></div><div class="tile"><b style="color:${sm.notyet?"#b35c00":"inherit"}">${sm.notyet}</b><span>未提出</span></div><div class="tile"><b>${rate}%</b><span>入力完了率</span></div><div class="tile"><b style="color:${sm.ngResidents?"var(--red)":"inherit"}">${sm.ngResidents}</b><span>×（問題あり）がある人</span></div></div>
- <div class="row">${[["all","すべて"],["notyet","未提出者のみ"],["ng","×あり"],["vacant","空室・解約予定"]].map(([k,n])=>`<button class="b ${f===k?"on":""}" data-f="${k}">${n}</button>`).join("")}<input id="q" placeholder="寮名・氏名・店舗で検索" value="${esc(S.q)}" style="min-width:240px">${S.me.canEdit?`<button class="p" id="addroom" style="margin-left:auto">＋ 寮・部屋を追加</button>`:""}</div>
- <table><tr><th>管理No</th><th>寮名・部屋</th><th>入居者（所属店）／入力状況</th><th>備考</th><th>操作</th></tr>`;
+ let h=`<table><tr><th>管理No</th><th>寮名・部屋</th><th>入居者（所属店）／入力状況</th><th>備考</th><th>操作</th></tr>`;
  for(const r of rooms){
   const vac=!r.residents.length||/空|解約/.test(r.state||"");
-  h+=`<tr><td>${esc(r.no)}</td><td><b>${esc(r.name)} ${esc(r.room)}</b><br><span class="small">${esc(r.address)}</span></td><td style="min-width:320px">${r.residents.map(x=>`<div class="res"><span>${esc(x.name)}（${esc(x.store)}）</span>${x.submitted?`<span class="pill ok">✓ 送信済</span>`:`<span class="pill no">未提出</span>`}</div>`).join("")||'<span class="small">入居者なし</span>'}</td>
+  h+=`<tr><td>${esc(r.no)}</td><td><b>${esc(r.name)} ${esc(r.room)}</b><br><span class="small">${esc(r.address)}</span></td><td style="min-width:320px">${r.residents.map(x=>`<div class="res"><span>${esc(x.name)}${x.store?`（${esc(x.store)}）`:""}</span>${x.submitted?`<span class="pill ok">✓ 送信済</span>`:`<span class="pill no">未提出</span>`}</div>`).join("")||'<span class="small">入居者なし</span>'}</td>
   <td>${r.residents.some(x=>x.ng>0)?'<span class="pill ng">×あり</span> ':""}${vac?'<span class="pill na">'+esc(r.state||"空室")+"</span>":""}</td>
   <td style="white-space:nowrap">${r.residents.filter(x=>x.submitted).map(x=>`<button class="s" data-sub="${esc(x.subId)}">${esc(x.name)} の点検結果</button>`).join("<br>")}${S.me.canEdit&&r.no?`<br><button class="s" data-room="${esc(r.no)}">寮・部屋を編集</button>`:""}</td></tr>`;
  }
  h+=`</table>${rooms.length?"":'<div class="msg">該当する寮がありません。</div>'}`;
- $("#main").innerHTML=h;
- $("#pm").onclick=()=>addMonth(-1); $("#nm").onclick=()=>addMonth(1);
- document.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{S.filter=b.dataset.f;renderList();});
- $("#q").oninput=e=>{S.q=e.target.value; const p=e.target.selectionStart; renderList(); const i=$("#q"); i.focus(); i.setSelectionRange(p,p);};
- document.querySelectorAll("[data-sub]").forEach(b=>b.onclick=()=>openResult(b.dataset.sub));
- document.querySelectorAll("[data-room]").forEach(b=>b.onclick=async()=>{ if(!S.rooms){S.rooms=(await api("admin.rooms")).rooms;} editRoom(S.rooms.find(x=>x.no===b.dataset.room)); });
- const ar=$("#addroom"); if(ar) ar.onclick=()=>editRoom(null,true);
+ $("#tbl").innerHTML=h;
+ document.querySelectorAll("#tbl [data-sub]").forEach(b=>b.onclick=()=>openResult(b.dataset.sub));
+ document.querySelectorAll("#tbl [data-room]").forEach(b=>b.onclick=async()=>{ if(!S.rooms){S.rooms=(await api("admin.rooms")).rooms;} editRoom(S.rooms.find(x=>x.no===b.dataset.room)); });
 }
 /* ---------- 点検結果 ---------- */
 function modal(html){ const m=$("#modal"); m.innerHTML=`<div class="box">${html}</div>`; m.style.display="block"; m.onclick=e=>{ if(e.target===m) m.style.display="none"; }; }
