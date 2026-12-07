@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>社員寮管理（本部）</title>
+<style>
+:root{--ink:#2b3032;--dark:#3e4445;--orange:#ff5d27;--green:#4d7a0e;--lgreen:#e3f0cc;--gray:#e4e1e1;--line:#cfd3d4;--red:#b3261e;--lred:#fde7e4;--amber:#fff1c9}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Noto Sans JP","Hiragino Sans",Meiryo,sans-serif;color:var(--ink);background:#f6f6f4;font-size:14px;line-height:1.6}
+header{background:var(--dark);color:#fff;padding:10px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header .tag{background:var(--orange);color:#fff;font-weight:700;font-size:12px;padding:2px 8px;border-radius:3px}
+header h1{font-size:18px;margin:0}
+header .me{margin-left:auto;font-size:12px;text-align:right}
+nav{background:#fff;border-bottom:1px solid var(--line);padding:0 20px;display:flex;gap:4px}
+nav button{border:none;background:none;padding:12px 16px;font-size:15px;cursor:pointer;border-bottom:3px solid transparent}
+nav button.on{border-bottom-color:var(--orange);font-weight:700}
+main{max-width:1440px;margin:0 auto;padding:16px 20px 60px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0}
+button.b{min-height:40px;padding:0 14px;font-size:14px;background:#fff;border:1px solid #9a9797;border-radius:4px;cursor:pointer}
+button.b.on{background:var(--dark);color:#fff;border-color:var(--dark)}
+button.p{min-height:40px;padding:0 16px;font-size:14px;font-weight:700;background:var(--green);color:#fff;border:none;border-radius:4px;cursor:pointer}
+button.s{min-height:30px;padding:0 10px;font-size:12px;background:#fff;border:1px solid #9a9797;border-radius:4px;cursor:pointer}
+input,select,textarea{font:inherit;padding:7px 8px;border:1px solid #9a9797;border-radius:4px;background:#fff;max-width:100%}
+.tiles{display:flex;gap:12px;flex-wrap:wrap}
+.tile{background:#fff;border:1px solid var(--line);border-radius:6px;padding:10px 18px;min-width:150px}
+.tile b{display:block;font-size:26px;line-height:1.2}
+.tile span{font-size:12px;color:#5b6264}
+table{border-collapse:collapse;width:100%;background:#fff}
+th{background:var(--gray);text-align:left;padding:8px 10px;font-size:13px;white-space:nowrap}
+td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:1px 9px;border-radius:10px;white-space:nowrap}
+.pill.ok{background:var(--lgreen);color:#2f5a05}.pill.no{background:var(--amber);color:#6b4b00}.pill.ng{background:var(--lred);color:#8a2a12}.pill.na{background:var(--gray)}
+.res{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:2px 0}
+.small{font-size:12px;color:#5b6264}
+.msg{padding:50px 20px;text-align:center}
+#modal,#photo{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;z-index:30;overflow:auto;padding:24px 12px}
+#modal .box{background:#fff;max-width:860px;margin:0 auto;border-radius:8px;padding:18px 20px}
+#photo{background:rgba(0,0,0,.85);text-align:center}#photo img{max-width:100%;max-height:95vh}
+.cat{background:var(--gray);padding:4px 10px;font-weight:700;margin-top:14px;font-size:13px}
+.item{border-bottom:1px solid var(--line);padding:8px 4px}
+.item .q{display:flex;gap:10px;justify-content:space-between}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.thumbs img{width:110px;height:110px;object-fit:cover;border-radius:6px;border:1px solid var(--line);cursor:zoom-in;background:#eee}
+.imp{background:#fff8f6;border:1px solid #f1c3b8;border-radius:6px;padding:8px 10px;margin-top:8px}
+.imp .f{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px}
+.form{display:grid;grid-template-columns:140px 1fr;gap:8px 12px;align-items:center}
+.demo{background:var(--amber);color:#6b4b00;text-align:center;font-size:12px;padding:3px}
+.copy{cursor:pointer}
+</style>
+</head>
+<body>
+<div id="demo" class="demo" hidden>DEMO（架空のデータです）</div>
+<header><span class="tag">月次</span><h1>社員寮管理（本部）</h1><div class="me" id="me"></div></header>
+<nav id="nav"></nav>
+<main id="main"><div class="msg">…</div></main>
+<div id="modal"></div><div id="photo"></div>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" async></script>
+<script>
+const CONFIG={
+ API_URL:"https://script.google.com/macros/s/AKfycbwUKevUgrgEWfF_2KoIKG2CRqxhN8h4dyDVBJlO00Wmw94FyCqO_VXo8odgSSxGg4M9/exec",
+ CLIENT_ID:"640674521555-ja3mnbel1rp90djeund6h5ip8k9k79qu.apps.googleusercontent.com",
+ FORM_URL:"" /* 空なら、このページと同じ場所の index.html */
+};
+const DEMO=new URLSearchParams(location.search).has("demo");
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const formBase=()=>CONFIG.FORM_URL||(location.origin+location.pathname.replace(/[^/]*$/,""));
+let S={tab:"list",month:new Date().toISOString().slice(0,7),me:null,list:null,filter:"all",q:"",residents:null,rooms:null};
+let IDT=null; try{IDT=sessionStorage.getItem("idt")}catch(e){}
+
+/* ---------- API ---------- */
+async function api(action,extra){
+ if(DEMO) return demoApi(action,extra||{});
+ const r=await fetch(CONFIG.API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(Object.assign({action,idToken:IDT},extra||{}))});
+ const j=await r.json();
+ if(j.error==="auth"){ try{sessionStorage.removeItem("idt")}catch(e){} IDT=null; showLogin("ログインの有効期限が切れたか、このアカウントは許可されていません。"); throw new Error("auth"); }
+ return j;
+}
+/* ---------- login ---------- */
+function showLogin(note){
+ $("#nav").innerHTML=""; $("#me").innerHTML="";
+ $("#main").innerHTML=`<div class="msg"><p style="font-size:18px;font-weight:700">本部の画面にログイン</p><p>${esc(note||"許可リストに登録されたGoogleアカウントでログインしてください。")}</p><div id="gbtn" style="display:inline-block"></div></div>`;
+ if(!CONFIG.CLIENT_ID){ $("#gbtn").innerHTML='<p class="small">（設定未完了：CLIENT_ID が入っていません）</p>'; return; }
+ const go=()=>{ if(!window.google||!google.accounts){ return setTimeout(go,300); }
+  google.accounts.id.initialize({client_id:CONFIG.CLIENT_ID,callback:r=>{IDT=r.credential;try{sessionStorage.setItem("idt",IDT)}catch(e){} start();}});
+  google.accounts.id.renderButton($("#gbtn"),{theme:"outline",size:"large",locale:"ja"}); };
+ go();
+}
+/* ---------- month ---------- */
+function addMonth(d){ const [y,m]=S.month.split("-").map(Number); const t=new Date(y,m-1+d,1); S.month=t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0"); loadList(); }
+const monthLabel=()=>{const [y,m]=S.month.split("-");return `${y}年${+m}月`};
+/* ---------- shell ---------- */
+function shell(){
+ $("#me").innerHTML=`${esc(S.me.email)}<br>${esc(S.me.role||"")}${S.me.canEdit?"":"（閲覧のみ）"}`;
+ $("#nav").innerHTML=[["list","寮一覧"],["res","入居者マスタ"],["room","寮マスタ"]].map(([k,n])=>`<button class="${S.tab===k?"on":""}" data-t="${k}">${n}</button>`).join("");
+ document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>{S.tab=b.dataset.t; go();});
+}
+function go(){ shell(); if(S.tab==="list") loadList(); else if(S.tab==="res") loadRes(); else loadRoom(); }
+async function start(){
+ try{ const me=await api("admin.me"); if(!me.ok){ showLogin(); return; } S.me=me; if(me.formUrl&&!CONFIG.FORM_URL) CONFIG.FORM_URL=me.formUrl; go(); }catch(e){ if(e.message!=="auth") $("#main").innerHTML='<div class="msg">読み込めませんでした。通信を確認してください。</div>'; }
+}
+/* ---------- 寮一覧 ---------- */
+async function loadList(){
+ $("#main").innerHTML='<div class="msg">読み込み中…</div>';
+ const j=await api("admin.list",{month:S.month}); if(!j.ok){ $("#main").innerHTML='<div class="msg">読み込めませんでした。</div>'; return; }
+ S.list=j; renderList();
+}
+function renderList(){
+ const j=S.list, sm=j.summary, rate=sm.total?Math.round(sm.done*100/sm.total):0;
+ const f=S.filter, q=S.q.trim();
+ const rooms=j.rooms.filter(r=>{
+  if(q&&!(r.name+r.room+r.address+r.no+r.residents.map(x=>x.name+x.store).join("")).includes(q)) return false;
+  const vac=!r.residents.length||/空|解約/.test(r.state||"");
+  if(f==="notyet") return r.residents.some(x=>!x.submitted);
+  if(f==="ng") return r.residents.some(x=>x.ng>0);
+  if(f==="vacant") return vac;
+  return true;});
+ let h=`<div class="row"><button class="b" id="pm">‹</button><b style="font-size:18px">${monthLabel()}</b><button class="b" id="nm">›</button><span class="small">月末に在籍している入居者が対象です。入居者ごとに1回入力します。費用の欄はありません。</span></div>
+ <div class="tiles"><div class="tile"><b>${sm.total}</b><span>対象の入居者</span></div><div class="tile"><b>${sm.done}</b><span>送信済み</span></div><div class="tile"><b style="color:${sm.notyet?"#b35c00":"inherit"}">${sm.notyet}</b><span>未提出</span></div><div class="tile"><b>${rate}%</b><span>入力完了率</span></div><div class="tile"><b style="color:${sm.ngResidents?"var(--red)":"inherit"}">${sm.ngResidents}</b><span>×（問題あり）がある人</span></div></div>
+ <div class="row">${[["all","すべて"],["notyet","未提出者のみ"],["ng","×あり"],["vacant","空室・解約予定"]].map(([k,n])=>`<button class="b ${f===k?"on":""}" data-f="${k}">${n}</button>`).join("")}<input id="q" placeholder="寮名・氏名・店舗で検索" value="${esc(S.q)}" style="min-width:240px">${S.me.canEdit?`<button class="p" id="addroom" style="margin-left:auto">＋ 寮・部屋を追加</button>`:""}</div>
+ <table><tr><th>管理No</th><th>寮名・部屋</th><th>入居者（所属店）／入力状況</th><th>備考</th><th>操作</th></tr>`;
+ for(const r of rooms){
+  const vac=!r.residents.length||/空|解約/.test(r.state||"");
+  h+=`<tr><td>${esc(r.no)}</td><td><b>${esc(r.name)} ${esc(r.room)}</b><br><span class="small">${esc(r.address)}</span></td><td style="min-width:320px">${r.residents.map(x=>`<div class="res"><span>${esc(x.name)}（${esc(x.store)}）</span>${x.submitted?`<span class="pill ok">✓ 送信済</span>`:`<span class="pill no">未提出</span>`}</div>`).join("")||'<span class="small">入居者なし</span>'}</td>
+  <td>${r.residents.some(x=>x.ng>0)?'<span class="pill ng">×あり</span> ':""}${vac?'<span class="pill na">'+esc(r.state||"空室")+"</span>":""}</td>
+  <td style="white-space:nowrap">${r.residents.filter(x=>x.submitted).map(x=>`<button class="s" data-sub="${esc(x.subId)}">${esc(x.name)} の点検結果</button>`).join("<br>")}${S.me.canEdit&&r.no?`<br><button class="s" data-room="${esc(r.no)}">寮・部屋を編集</button>`:""}</td></tr>`;
+ }
+ h+=`</table>${rooms.length?"":'<div class="msg">該当する寮がありません。</div>'}`;
+ $("#main").innerHTML=h;
+ $("#pm").onclick=()=>addMonth(-1); $("#nm").onclick=()=>addMonth(1);
+ document.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{S.filter=b.dataset.f;renderList();});
+ $("#q").oninput=e=>{S.q=e.target.value; const p=e.target.selectionStart; renderList(); const i=$("#q"); i.focus(); i.setSelectionRange(p,p);};
+ document.querySelectorAll("[data-sub]").forEach(b=>b.onclick=()=>openResult(b.dataset.sub));
+ document.querySelectorAll("[data-room]").forEach(b=>b.onclick=async()=>{ if(!S.rooms){S.rooms=(await api("admin.rooms")).rooms;} editRoom(S.rooms.find(x=>x.no===b.dataset.room)); });
+ const ar=$("#addroom"); if(ar) ar.onclick=()=>editRoom(null,true);
+}
+/* ---------- 点検結果 ---------- */
+function modal(html){ const m=$("#modal"); m.innerHTML=`<div class="box">${html}</div>`; m.style.display="block"; m.onclick=e=>{ if(e.target===m) m.style.display="none"; }; }
+const closeModal=()=>{$("#modal").style.display="none"};
+async function openResult(subId){
+ modal('<div class="msg">読み込み中…</div>');
+ const j=await api("admin.result",{subId}); if(!j.ok){ modal('<div class="msg">読み込めませんでした。</div>'); return; }
+ const s=j.sub; let cat=null;
+ let h=`<div style="display:flex;justify-content:space-between;gap:10px"><div><b style="font-size:18px">${esc(s.name)}（${esc(s.store)}）の点検結果</b><br><span class="small">${esc(s.month)}／送信日時（サーバー記録）：${esc(s.at)}／×：${s.ng}件／写真：${s.photos}枚</span></div><button class="b" onclick="closeModal()">閉じる</button></div>
+ <p class="small">写真は、入力画面のカメラでその場で撮影されたものだけです。過去に登録された写真と同じ画像は受け付けていません（重複チェック済み）。</p>`;
+ for(const it of j.items){
+  if(it.cat!==cat){cat=it.cat;h+=`<div class="cat">${esc(cat)}</div>`;}
+  const pill=it.result==="ok"?'<span class="pill ok">問題なし</span>':it.result==="ng"?'<span class="pill ng">問題あり</span>':it.result==="na"?'<span class="pill na">対象外</span>':"";
+  h+=`<div class="item"><div class="q"><span>${it.no}. ${esc(it.text)}</span>${pill}</div>${it.comment?`<div class="small" style="color:var(--ink);margin-top:4px">コメント：${esc(it.comment)}</div>`:""}`;
+  if(it.photos.length) h+=`<div class="thumbs">${it.photos.map(p=>`<div><img data-fid="${esc(p.id)}" alt=""><div class="small">${esc(p.method||"")}${p.at?"・端末 "+esc(String(p.at).replace("T"," ").slice(5,16)):""}</div></div>`).join("")}</div>`;
+  const imp=j.improvements.find(x=>String(x.no)===String(it.no));
+  if(imp){
+   const ro=!S.me.canEdit;
+   h+=`<div class="imp"><b>要改善</b>　寮の設備は総務、入居者の生活面は店舗が指導します。<div class="f" data-imp="${it.no}">
+   <label>区分 <select data-k="kind" ${ro?"disabled":""}><option value=""></option><option ${imp.kind==="設備"?"selected":""}>設備</option><option ${imp.kind==="生活面"?"selected":""}>生活面</option></select></label>
+   <span data-k="owner" class="small">担当：${esc(imp.owner||"—")}</span>
+   <label>対応状況 <select data-k="status" ${ro?"disabled":""}>${["未対応","対応中","完了"].map(o=>`<option ${imp.status===o?"selected":""}>${o}</option>`).join("")}</select></label>
+   <input data-k="hq" placeholder="本部コメント" value="${esc(imp.hqComment||"")}" ${ro?"disabled":""} style="flex:1;min-width:200px">
+   ${ro?"":`<button class="s" data-save="${it.no}">保存</button>`}</div></div>`;
+  }
+  h+=`</div>`;
+ }
+ modal(h);
+ document.querySelectorAll("#modal img[data-fid]").forEach(async im=>{ try{ const r=await api("admin.photo",{fileId:im.dataset.fid}); if(r.ok){ im.src=r.data; im.onclick=()=>{ $("#photo").innerHTML=`<img src="${r.data}">`; $("#photo").style.display="block"; $("#photo").onclick=()=>{$("#photo").style.display="none"}; }; } }catch(e){} });
+ document.querySelectorAll("#modal [data-imp] [data-k=kind]").forEach(sel=>sel.onchange=()=>{ const o=sel.value==="設備"?"総務":sel.value==="生活面"?"店舗":"—"; sel.closest("[data-imp]").querySelector("[data-k=owner]").textContent="担当："+o; });
+ document.querySelectorAll("#modal [data-save]").forEach(b=>b.onclick=async()=>{ const box=b.closest("[data-imp]"); const kind=box.querySelector("[data-k=kind]").value; const owner=kind==="設備"?"総務":kind==="生活面"?"店舗":"";
+  const r=await api("admin.saveImprovement",{imp:{subId,no:b.dataset.save,kind,owner,hqComment:box.querySelector("[data-k=hq]").value,status:box.querySelector("[data-k=status]").value}}); b.textContent=r.ok?"保存しました":"保存できません"; });
+}
+/* ---------- 入居者マスタ ---------- */
+async function loadRes(){
+ $("#main").innerHTML='<div class="msg">読み込み中…</div>';
+ const [r,rm]=await Promise.all([api("admin.residents"),api("admin.rooms")]); S.residents=r.residents; S.rooms=rm.rooms; renderRes();
+}
+function renderRes(){
+ const url=t=>formBase()+"?t="+t;
+ let h=`<div class="row"><b style="font-size:18px">入居者マスタ</b><span class="small">入居者ごとの専用URLを管理します。URLは総務が個別にお渡しします。退寮日の翌日に自動で使えなくなります。</span>${S.me.canEdit?`<button class="p" id="addres" style="margin-left:auto">＋ 入居者を追加</button>`:""}</div>
+ <table><tr><th>氏名</th><th>所属店</th><th>寮・部屋</th><th>入寮日</th><th>退寮日</th><th>表示言語</th><th>専用URL</th><th>操作</th></tr>`;
+ for(const x of S.residents){
+  const out=x.state==="退寮";
+  h+=`<tr><td><b>${esc(x.name)}</b><br><span class="small">${esc(x.id)}</span></td><td>${esc(x.store)}</td><td>${esc(x.roomLabel||x.roomNo)}</td><td>${esc(x.inDate)}</td><td>${esc(x.outDate)}</td><td>${esc(x.lang||"日本語")}</td>
+  <td>${out?'<span class="pill na">無効（退寮）</span>':x.token?`<span class="pill ok">有効</span> <button class="s" data-copy="${esc(url(x.token))}">URLをコピー</button> <button class="s" data-qr="${esc(url(x.token))}">QR</button>`:'<span class="pill no">未発行</span>'}</td>
+  <td style="white-space:nowrap">${S.me.canEdit?`<button class="s" data-edit="${esc(x.id)}">編集</button> <button class="s" data-re="${esc(x.id)}">URLを再発行</button>`:""}</td></tr>`;
+ }
+ h+="</table>"; $("#main").innerHTML=h;
+ document.querySelectorAll("[data-copy]").forEach(b=>b.onclick=async()=>{ try{await navigator.clipboard.writeText(b.dataset.copy); b.textContent="コピーしました";}catch(e){ prompt("コピーしてください",b.dataset.copy);} });
+ document.querySelectorAll("[data-qr]").forEach(b=>b.onclick=()=>{ modal(`<div style="text-align:center"><div id="qr" style="display:inline-block;padding:12px;background:#fff"></div><p class="small" style="word-break:break-all">${esc(b.dataset.qr)}</p><button class="b" onclick="closeModal()">閉じる</button></div>`); if(window.QRCode) new QRCode($("#qr"),{text:b.dataset.qr,width:220,height:220}); else $("#qr").textContent="（QRを作れません。URLをコピーしてください）"; });
+ document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>editRes(S.residents.find(x=>x.id===b.dataset.edit)));
+ document.querySelectorAll("[data-re]").forEach(b=>b.onclick=async()=>{ if(!confirm("古いURLは使えなくなります。再発行しますか？")) return; const r=await api("admin.reissue",{id:b.dataset.re}); if(r.ok) loadRes(); });
+ const a=$("#addres"); if(a) a.onclick=()=>editRes(null);
+}
+function editRes(x){
+ const v=x||{id:"",name:"",store:"",roomNo:"",inDate:"",outDate:"",lang:"",state:""};
+ modal(`<b style="font-size:18px">${x?"入居者を編集":"入居者を追加"}</b><div class="form" style="margin-top:12px">
+ <label>氏名</label><input id="f_name" value="${esc(v.name)}">
+ <label>所属店</label><input id="f_store" value="${esc(v.store)}">
+ <label>寮・部屋</label><select id="f_room"><option value="">（未設定）</option>${S.rooms.map(r=>`<option value="${esc(r.no)}" ${r.no===v.roomNo?"selected":""}>${esc(r.no)}　${esc(r.name)} ${esc(r.room)}</option>`).join("")}</select>
+ <label>入寮日</label><input id="f_in" type="date" value="${esc(v.inDate)}">
+ <label>退寮日</label><input id="f_out" type="date" value="${esc(v.outDate)}">
+ <label>表示言語</label><select id="f_lang">${["","ふりがな付き","English"].map(o=>`<option value="${o}" ${v.lang===o?"selected":""}>${o||"日本語"}</option>`).join("")}</select>
+ <label>状態</label><select id="f_state"><option value="">在寮</option><option value="退寮" ${v.state==="退寮"?"selected":""}>退寮（URLを無効にする）</option></select></div>
+ <div class="row" style="margin-top:16px"><button class="p" id="f_save">保存</button><button class="b" onclick="closeModal()">キャンセル</button><span id="f_msg" class="small"></span></div>`);
+ $("#f_save").onclick=async()=>{ const r=await api("admin.saveResident",{resident:{id:v.id,name:$("#f_name").value,store:$("#f_store").value,roomNo:$("#f_room").value,inDate:$("#f_in").value,outDate:$("#f_out").value,lang:$("#f_lang").value,state:$("#f_state").value}}); if(r.ok){closeModal();loadRes();}else $("#f_msg").textContent="保存できませんでした"; };
+}
+/* ---------- 寮マスタ ---------- */
+async function loadRoom(){ $("#main").innerHTML='<div class="msg">読み込み中…</div>'; S.rooms=(await api("admin.rooms")).rooms; renderRoom(); }
+function renderRoom(){
+ let h=`<div class="row"><b style="font-size:18px">寮マスタ</b>${S.me.canEdit?`<button class="p" id="addroom2" style="margin-left:auto">＋ 寮・部屋を追加</button>`:""}</div><table><tr><th>管理No</th><th>寮名</th><th>部屋</th><th>住所</th><th>契約状態</th>${S.me.isHq?"<th>機密メモ</th>":""}<th></th></tr>`;
+ for(const r of S.rooms) h+=`<tr><td>${esc(r.no)}</td><td>${esc(r.name)}</td><td>${esc(r.room)}</td><td>${esc(r.address)}</td><td>${esc(r.state)}</td>${S.me.isHq?`<td>${esc(r.memo)}</td>`:""}<td>${S.me.canEdit?`<button class="s" data-room="${esc(r.no)}">編集</button>`:""}</td></tr>`;
+ h+="</table>"; $("#main").innerHTML=h;
+ document.querySelectorAll("[data-room]").forEach(b=>b.onclick=()=>editRoom(S.rooms.find(x=>x.no===b.dataset.room)));
+ const a=$("#addroom2"); if(a) a.onclick=()=>editRoom(null,true);
+}
+function editRoom(r,isNew){
+ const v=r||{no:"",name:"",room:"",address:"",state:"",memo:""};
+ modal(`<b style="font-size:18px">${r?"寮・部屋を編集":"寮・部屋を追加"}</b><div class="form" style="margin-top:12px">
+ <label>管理No</label><input id="r_no" value="${esc(v.no)}" ${r?"disabled":""}>
+ <label>寮名</label><input id="r_name" value="${esc(v.name)}"><label>部屋</label><input id="r_room" value="${esc(v.room)}">
+ <label>住所</label><input id="r_addr" value="${esc(v.address)}"><label>契約状態</label><input id="r_state" value="${esc(v.state)}" placeholder="例：空室、解約予定">
+ ${S.me.isHq?`<label>機密メモ</label><textarea id="r_memo" rows="2">${esc(v.memo)}</textarea>`:""}</div>
+ <div class="row" style="margin-top:16px"><button class="p" id="r_save">保存</button><button class="b" onclick="closeModal()">キャンセル</button><span id="r_msg" class="small"></span></div>`);
+ $("#r_save").onclick=async()=>{ const room={no:$("#r_no").value,name:$("#r_name").value,room:$("#r_room").value,address:$("#r_addr").value,state:$("#r_state").value}; if($("#r_memo")) room.memo=$("#r_memo").value; const j=await api("admin.saveRoom",{room}); if(j.ok){closeModal();S.rooms=null; if(S.tab==="room") loadRoom(); else loadList();} else $("#r_msg").textContent="保存できませんでした（管理Noが必要です）"; };
+}
+/* ---------- DEMO ---------- */
+function demoApi(a,p){
+ const rooms=[{no:"90001",name:"サンプル寮A",room:"101",address:"大阪市（サンプル住所）",state:"",memo:"",residents:[{id:"D1",name:"山田 太郎",store:"サンプル店",inDate:"2025-04-01",outDate:"",submitted:true,subId:"S1",at:"2026-12-05 19:20",ng:1,photos:2},{id:"D2",name:"鈴木 次郎",store:"サンプル店",inDate:"2025-04-01",outDate:"",submitted:false,subId:"",at:"",ng:0,photos:0}]},
+  {no:"90002",name:"サンプル寮B",room:"202",address:"東京都（サンプル住所）",state:"",memo:"",residents:[{id:"D3",name:"佐藤 花子",store:"別のサンプル店",inDate:"2025-06-01",outDate:"",submitted:true,subId:"S3",at:"2026-12-06 08:10",ng:0,photos:1}]},
+  {no:"90003",name:"サンプル寮C",room:"303",address:"（サンプル住所）",state:"空室",memo:"",residents:[]}];
+ const svg=t=>"data:image/svg+xml;utf8,"+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="400" height="300" fill="#cfd8dc"/><text x="200" y="160" font-size="28" text-anchor="middle" fill="#455a64">${t}</text></svg>`);
+ const R={
+  "admin.me":{ok:true,email:"demo@example.com",role:"本部",canEdit:true,formUrl:""},
+  "admin.list":{ok:true,month:p.month,summary:{total:3,done:2,notyet:1,ngResidents:1},rooms},
+  "admin.rooms":{ok:true,rooms:rooms.map(r=>({no:r.no,name:r.name,room:r.room,address:r.address,state:r.state,memo:"（機密メモ）"}))},
+  "admin.residents":{ok:true,residents:[{id:"D1",name:"山田 太郎",store:"サンプル店",roomNo:"90001",roomLabel:"サンプル寮A 101",inDate:"2025-04-01",outDate:"",lang:"",token:"demo0123456789abcdef0123",state:""},{id:"D4",name:"退寮 済子",store:"サンプル店",roomNo:"90001",roomLabel:"サンプル寮A 101",inDate:"2024-04-01",outDate:"2026-03-31",lang:"English",token:"x",state:"退寮"}]},
+  "admin.photo":{ok:true,data:svg("サンプル写真")},
+  "admin.result":{ok:true,sub:{id:"S1",month:p.month||"2026-12",name:"山田 太郎",store:"サンプル店",at:"2026-12-05 19:20:41",ng:1,photos:2},items:[{no:1,cat:"玄関周辺",text:"下駄箱・靴の整理整頓はできているか",result:"ok",comment:"",photos:[{id:"p1",at:"2026-12-05T19:18:00Z",method:"アプリ内カメラ"}]},{no:3,cat:"水回り",text:"台所は清潔に使用されているか・詰まりはないか",result:"ng",comment:"シンクが詰まっています",photos:[{id:"p2",at:"2026-12-05T19:19:00Z",method:"アプリ内カメラ"}]}],improvements:[{subId:"S1",no:3,text:"シンクが詰まっています",kind:"",owner:"",hqComment:"",status:"未対応"}]}
+ };
+ return Promise.resolve(R[a]||{ok:true});
+}
+/* ---------- boot ---------- */
+(function(){
+ if(DEMO){ $("#demo").hidden=false; start(); return; }
+ if(IDT) start(); else showLogin();
+})();
+</script>
+</body>
+</html>
