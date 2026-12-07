@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>寮の点検 / Dorm Inspection</title>
+<style>
+:root{--ink:#2b3032;--dark:#3e4445;--green:#4d7a0e;--lgreen:#e3f0cc;--gray:#e4e1e1;--red:#b3261e;--lred:#fde7e4;--line:#cfd3d4}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Noto Sans JP","Hiragino Sans",Meiryo,sans-serif;color:var(--ink);background:#f6f6f4;font-size:16px;line-height:1.7}
+header{position:sticky;top:0;z-index:5;background:var(--dark);color:#fff;padding:10px 14px}
+header .t{font-weight:700;font-size:15px}
+.lang{display:flex;margin-top:8px;border:1px solid #fff;border-radius:6px;overflow:hidden}
+.lang button{flex:1;min-height:44px;font-size:14px;background:#fff;color:var(--ink);border:none}
+.lang button.on{background:var(--dark);color:#fff;font-weight:700}
+main{padding:14px;max-width:560px;margin:0 auto}
+h2{font-size:15px;background:var(--gray);margin:22px -14px 10px;padding:6px 14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:12px}
+.q{font-weight:700}
+.note{font-size:13px;color:#5b6264;margin-top:4px}
+.btns{display:flex;gap:8px;margin-top:10px}
+.btns button{flex:1;min-height:48px;font-size:16px;border:1px solid #9a9797;background:#fff;border-radius:6px}
+.btns button.ok.on{background:var(--lgreen);border-color:var(--green);color:#2f5a05;font-weight:700}
+.btns button.ng.on{background:var(--lred);border-color:var(--red);color:var(--red);font-weight:700}
+.btns button.na.on{background:var(--gray);font-weight:700}
+textarea{width:100%;min-height:64px;margin-top:10px;padding:8px;font-size:16px;border:1px solid #9a9797;border-radius:6px;font-family:inherit}
+.cam{margin-top:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cam button{min-height:44px;padding:0 14px;font-size:15px;background:var(--dark);color:#fff;border:none;border-radius:6px}
+.thumb{position:relative}
+.thumb img{width:72px;height:72px;object-fit:cover;border-radius:6px;border:1px solid var(--line)}
+.thumb b{position:absolute;top:-6px;right:-6px;width:24px;height:24px;border-radius:12px;background:var(--red);color:#fff;text-align:center;line-height:24px;font-size:14px;cursor:pointer}
+.err{color:var(--red);font-size:14px;margin-top:6px}
+.bar{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
+.bar .in{max-width:560px;margin:0 auto;display:flex;align-items:center;gap:12px}
+.bar .p{flex:1;font-size:14px}
+.primary{min-height:48px;padding:0 20px;font-size:16px;font-weight:700;background:var(--green);color:#fff;border:none;border-radius:6px}
+.primary:disabled{background:#9a9797}
+.msg{padding:28px 14px;text-align:center}
+#cam{position:fixed;inset:0;background:#000;z-index:20;display:none;flex-direction:column}
+#cam video{flex:1;min-height:0;width:100%;object-fit:cover}
+#cam .c{display:flex;justify-content:space-around;align-items:center;padding:14px;background:#000}
+#cam .c button{min-height:48px;padding:0 20px;font-size:16px;border-radius:6px;border:none}
+#cam .shot{width:68px;height:68px;border-radius:34px;background:#fff;border:5px solid #888;padding:0}
+rt{font-size:.5em}
+body.furi header .t,body.furi h2{line-height:2.1}
+body.furi .q{line-height:2.2}
+body.furi .btns button{line-height:1.9}
+body.furi .note{line-height:2}
+.demo{background:#fff1c9;color:#6b4b00;font-size:12px;text-align:center;padding:2px}
+</style>
+</head>
+<body>
+<header>
+ <div class="t" id="title"></div>
+ <div class="lang" id="lang"></div>
+</header>
+<div id="demo" class="demo" hidden>DEMO（送信してもデータは保存されません）</div>
+<main id="app"></main>
+<div id="barwrap"></div>
+<div id="cam"><video id="video" autoplay playsinline muted></video><div class="c"><button id="camx">×</button><button class="shot" id="shot" aria-label="shutter"></button><span style="width:56px"></span></div></div>
+<script>
+const CONFIG={API_URL:"https://script.google.com/macros/s/AKfycbwUKevUgrgEWfF_2KoIKG2CRqxhN8h4dyDVBJlO00Wmw94FyCqO_VXo8odgSSxGg4M9/exec", MAX_PHOTOS:3, MAX_PX:1280, QUALITY:0.7};
+const DEMO_ITEMS=[{"no": 1, "cat": "玄関周辺", "ja": "下駄箱《げたばこ》・靴《くつ》の整理整頓《せいりせいとん》はできているか", "en": "Are the shoe rack and shoes kept neat and tidy?", "noteJa": "", "noteEn": ""}, {"no": 2, "cat": "玄関周辺", "ja": "廊下《ろうか》は掃除《そうじ》されているか", "en": "Is the hallway cleaned?", "noteJa": "", "noteEn": ""}, {"no": 3, "cat": "水回り", "ja": "台所《だいどころ》は清潔《せいけつ》に使用《しよう》されているか・詰《つ》まりはないか", "en": "Is the kitchen used cleanly, with no clogs?", "noteJa": "", "noteEn": ""}, {"no": 4, "cat": "水回り", "ja": "湯沸《ゆわか》し器《き》は正《ただ》しく機能《きのう》しているか", "en": "Is the water heater working properly?", "noteJa": "", "noteEn": ""}, {"no": 5, "cat": "水回り", "ja": "風呂《ふろ》は水垢《みずあか》・カビはついていないか・詰《つ》まりはないか", "en": "Is the bath free of limescale and mold, with no clogs?", "noteJa": "", "noteEn": ""}, {"no": 6, "cat": "水回り", "ja": "トイレに清潔《せいけつ》・黄《き》ばみ・詰《つ》まりはないか", "en": "Is the toilet clean, with no yellowing or clogs?", "noteJa": "", "noteEn": ""}, {"no": 7, "cat": "水回り", "ja": "洗濯機《せんたくき》は正《ただ》しく機能《きのう》しているか・排水《はいすい》パイプの固定《こてい》はされているか", "en": "Is the washing machine working properly, and is the drain pipe secured?", "noteJa": "", "noteEn": ""}, {"no": 8, "cat": "水回り", "ja": "洗面所《せんめんじょ》に水垢《みずあか》、汚《よご》れはなく整理《せいり》はされているか", "en": "Is the washroom free of limescale and dirt, and kept tidy?", "noteJa": "", "noteEn": ""}, {"no": 9, "cat": "リビング・部屋", "ja": "リビングは整理整頓《せいりせいとん》・掃除《そうじ》はされているか", "en": "Is the living room tidy and cleaned?", "noteJa": "", "noteEn": ""}, {"no": 10, "cat": "リビング・部屋", "ja": "壁《かべ》に汚《よご》れ、穴《あな》などはないか", "en": "Are there no stains or holes on the walls?", "noteJa": "", "noteEn": ""}, {"no": 11, "cat": "リビング・部屋", "ja": "床《ゆか》の掃除《そうじ》はされているか", "en": "Is the floor cleaned?", "noteJa": "", "noteEn": ""}, {"no": 12, "cat": "リビング・部屋", "ja": "照明器具《しょうめいきぐ》の掃除《そうじ》はされているか", "en": "Are the light fixtures cleaned?", "noteJa": "", "noteEn": ""}, {"no": 13, "cat": "リビング・部屋", "ja": "部屋《へや》の整理整頓《せいりせいとん》、掃除《そうじ》はされているか", "en": "Is your room tidy and cleaned?", "noteJa": "", "noteEn": ""}, {"no": 14, "cat": "リビング・部屋", "ja": "床《ゆか》、畳《たたみ》にタバコのあと、汚《よご》れはないか", "en": "Are there no cigarette burns or stains on the floor or tatami?", "noteJa": "", "noteEn": ""}, {"no": 15, "cat": "リビング・部屋", "ja": "押《お》し入《い》れに不要《ふよう》な物《もの》が置《お》かれていないか", "en": "Is the closet free of unneeded items?", "noteJa": "例《たと》えば、前《まえ》の入寮者《にゅうりょうしゃ》の荷物《にもつ》や壊《こわ》れた家電《かでん》など", "noteEn": "For example, belongings left by a previous resident or broken appliances."}, {"no": 16, "cat": "リビング・部屋", "ja": "備品《びひん》、設備《せつび》の破損《はそん》・紛失《ふんしつ》はないか", "en": "Is all furniture and equipment intact, with nothing broken or missing?", "noteJa": "", "noteEn": ""}, {"no": 17, "cat": "その他・規則関連", "ja": "ポストに郵便物《ゆうびんぶつ》が溜《た》まっていないか", "en": "Is the mailbox free of piled-up mail?", "noteJa": "", "noteEn": ""}, {"no": 18, "cat": "その他・規則関連", "ja": "ベランダに不要《ふよう》な物《もの》が置《お》かれていないか、掃除《そうじ》はされているか", "en": "Is the balcony free of unneeded items and cleaned?", "noteJa": "", "noteEn": ""}, {"no": 19, "cat": "その他・規則関連", "ja": "ごみは溜《た》めずに捨《す》てられているか、また決《き》まった日《ひ》に正《ただ》しく捨《す》てられているか", "en": "Is trash taken out regularly and on the correct days?", "noteJa": "", "noteEn": ""}, {"no": 20, "cat": "その他・規則関連", "ja": "煙草《たばこ》、加熱式煙草《かねつしきたばこ》（アイコスなど）は吸《す》っていないか", "en": "Do you refrain from smoking, including heated tobacco (e.g. IQOS)?", "noteJa": "", "noteEn": ""}, {"no": 21, "cat": "その他・規則関連", "ja": "光熱費《こうねつひ》は毎月《まいつき》支払《しはら》っているか", "en": "Are utility bills paid every month?", "noteJa": "", "noteEn": ""}, {"no": 22, "cat": "その他・規則関連", "ja": "自分以外《じぶんいがい》の人《ひと》を入室《にゅうしつ》させていないか", "en": "Have you not let anyone other than yourself into the room?", "noteJa": "", "noteEn": ""}, {"no": 23, "cat": "その他・規則関連", "ja": "その他《ほか》、破損個所《はそんかしょ》やご意見《いけん》があれば記載《きさい》してください。（減点対象外《げんてんたいしょうがい》）", "en": "Please note any damage or comments. (Not counted against you)", "noteJa": "", "noteEn": ""}, {"no": 24, "cat": "その他・規則関連", "ja": "その他《ほか》、破損個所《はそんかしょ》やご意見《いけん》があれば記載《きさい》してください。（減点対象外《げんてんたいしょうがい》）", "en": "Please note any damage or comments. (Not counted against you)", "noteJa": "", "noteEn": ""}, {"no": 25, "cat": "その他・規則関連", "ja": "その他《ほか》、破損個所《はそんかしょ》やご意見《いけん》があれば記載《きさい》してください。（減点対象外《げんてんたいしょうがい》）", "en": "Please note any damage or comments. (Not counted against you)", "noteJa": "", "noteEn": ""}];
+const CATS={"玄関周辺": ["玄関周辺《げんかんしゅうへん》", "Entrance"], "水回り": ["水回《みずまわ》り", "Kitchen & Bath"], "リビング・部屋": ["リビング・部屋《へや》", "Living room & Room"], "その他・規則関連": ["その他《ほか》・規則関連《きそくかんれん》", "Other & Rules"]};
+const T={
+ ja:{title:"寮の点検",hello:n=>`${n} さん、今月の点検をお願いします。`,intro:"各項目を見て、「問題なし」か「問題あり」を選んでください。写真は、このページのカメラでその場で撮影します（アルバムの写真は使えません）。",ok:"問題なし",ng:"問題あり",na:"対象外",comment:"コメント",commentNg:"どこが、どのように問題かを書いてください（必須）",cam:"📷 写真を撮る",camErr:"カメラを使えません。ブラウザのカメラの許可を確認してください。",submit:"送信する",prog:(a,b)=>`${a} / ${b} 項目 入力済み`,need:"未入力の項目があります。",needC:"「問題あり」にはコメントが必要です。",sending:"送信中…",done:"送信しました。ありがとうございました。",doneS:"点検結果は担当者が確認します。このページは閉じて構いません。",already:"今月の点検は、すでに送信済みです。",invalid:"このページは使えません。総務にお問い合わせください。",dup:"以前に撮影した写真と同じ画像が含まれています。その場で撮り直してください。",fail:"送信できませんでした。通信を確認して、もう一度お試しください。",free:"任意"},
+ furi:{title:"寮《りょう》の点検《てんけん》",hello:n=>`${n} さん、今月《こんげつ》の点検《てんけん》をお願《ねが》いします。`,intro:"各項目《かくこうもく》を見《み》て、「問題《もんだい》なし」か「問題《もんだい》あり」を選《えら》んでください。写真《しゃしん》は、このページのカメラでその場《ば》で撮影《さつえい》します（アルバムの写真《しゃしん》は使《つか》えません）。",ok:"問題《もんだい》なし",ng:"問題《もんだい》あり",na:"対象外《たいしょうがい》",comment:"コメント",commentNg:"どこが、どのように問題《もんだい》か書《か》いてください（必須《ひっす》）",cam:"📷 写真《しゃしん》を撮《と》る",camErr:"カメラを使《つか》えません。ブラウザのカメラの許可《きょか》を確認《かくにん》してください。",submit:"送信《そうしん》する",prog:(a,b)=>`${a} / ${b} 項目《こうもく》 入力《にゅうりょく》済《ず》み`,need:"未入力《みにゅうりょく》の項目《こうもく》があります。",needC:"「問題《もんだい》あり」にはコメントが必要《ひつよう》です。",sending:"送信中《そうしんちゅう》…",done:"送信《そうしん》しました。ありがとうございました。",doneS:"点検結果《てんけんけっか》は担当者《たんとうしゃ》が確認《かくにん》します。このページは閉《と》じて構《かま》いません。",already:"今月《こんげつ》の点検《てんけん》は、すでに送信済《そうしんず》みです。",invalid:"このページは使《つか》えません。総務《そうむ》にお問《と》い合《あ》わせください。",dup:"以前《いぜん》に撮影《さつえい》した写真《しゃしん》と同《おな》じ画像《がぞう》が含《ふく》まれています。その場《ば》で撮《と》り直《なお》してください。",fail:"送信《そうしん》できませんでした。通信《つうしん》を確認《かくにん》して、もう一度《いちど》お試《ため》しください。",free:"任意《にんい》"},
+ en:{title:"Dorm Inspection",hello:n=>`Hello ${n}. Please complete this month's inspection.`,intro:"Look at each item and choose \"No problem\" or \"Problem\". Take photos with this page's camera on the spot (photos from your album cannot be used).",ok:"No problem",ng:"Problem",na:"N/A",comment:"Comment",commentNg:"Please describe what and where the problem is (required)",cam:"📷 Take photo",camErr:"The camera is not available. Please check your browser's camera permission.",submit:"Submit",prog:(a,b)=>`${a} / ${b} items done`,need:"Some items are not answered.",needC:"A comment is required for \"Problem\".",sending:"Sending…",done:"Submitted. Thank you.",doneS:"Our staff will review your results. You may close this page.",already:"This month's inspection has already been submitted.",invalid:"This page cannot be used. Please contact the General Affairs team.",dup:"A photo identical to a previously taken photo was found. Please retake it on the spot.",fail:"Could not send. Please check your connection and try again.",free:"optional"}
+};
+const $=s=>document.querySelector(s);
+const params=new URLSearchParams(location.search);
+const TOKEN=params.get("t")||"";
+let lang="ja";
+try{lang=localStorage.getItem("dormLang")||((navigator.language||"ja").startsWith("en")?"en":"ja")}catch(e){}
+let info=null, ans={}, sending=false, showErr=false;
+const RB=/([一-龥々〆ヵヶ]+)《([^》]+)》/g;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function rb(s){ if(lang==="furi") return esc(s).replace(RB,"<ruby>$1<rt>$2</rt></ruby>"); return esc(s).replace(RB,"$1"); }
+const tx=()=>T[lang];
+function itemText(it){ return lang==="en"?esc(it.en):rb(it.ja); }
+function noteText(it){ return lang==="en"?esc(it.noteEn||""):rb(it.noteJa||""); }
+function catName(c){ const v=CATS[c]||[c,c]; return lang==="en"?esc(v[1]):rb(v[0]); }
+function setLang(l){ lang=l; try{localStorage.setItem("dormLang",l)}catch(e){} document.documentElement.lang=l==="en"?"en":"ja"; render(); }
+function head(){
+ $("#title").innerHTML=rb(tx().title);
+ $("#lang").innerHTML=[["ja","日本語"],["furi","ふりがな付き"],["en","English"]].map(([k,n])=>`<button class="${lang===k?"on":""}" data-l="${k}">${n}</button>`).join("");
+ document.querySelectorAll("#lang button").forEach(b=>b.onclick=()=>setLang(b.dataset.l));
+}
+function counts(){ const items=info.items; const need=items.filter(i=>!i.free); const done=need.filter(i=>ans[i.no]&&ans[i.no].r).length; return {done,total:need.length}; }
+function render(){
+ document.body.classList.toggle('furi',lang==='furi');
+ head();
+ const app=$("#app"), bw=$("#barwrap");
+ if(!info){ app.innerHTML=`<div class="msg">…</div>`; bw.innerHTML=""; return; }
+ if(info.error){ app.innerHTML=`<div class="msg">${rb(tx()[info.error]||tx().invalid)}</div>`; bw.innerHTML=""; return; }
+ if(info.finished){ app.innerHTML=`<div class="msg"><p style="font-size:20px;font-weight:700">${rb(tx().done)}</p><p>${rb(tx().doneS)}</p></div>`; bw.innerHTML=""; return; }
+ const t=tx(); let html=`<p>${rb(t.hello(info.name))}</p><p class="note">${rb(t.intro)}</p>`;
+ let cat=null;
+ for(const it of info.items){
+  if(it.cat!==cat){ cat=it.cat; html+=`<h2>${catName(cat)}</h2>`; }
+  const a=ans[it.no]||{}; const photos=a.photos||[];
+  html+=`<div class="card" id="i${it.no}"><div class="q">${it.no}. ${itemText(it)}</div>${it.noteJa||it.noteEn?`<div class="note">${noteText(it)}</div>`:""}`;
+  if(!it.free){
+   html+=`<div class="btns">${["ok","ng","na"].map(k=>`<button class="${k} ${a.r===k?"on":""}" data-no="${it.no}" data-r="${k}">${rb(t[k])}</button>`).join("")}</div>`;
+  }
+  if(it.free||a.r==="ng"){
+   html+=`<textarea data-c="${it.no}" placeholder="${esc((lang==="en"?t.commentNg:t.commentNg).replace(RB,"$1"))}">${esc(a.c||"")}</textarea>`;
+  }
+  if(!it.free){
+   html+=`<div class="cam"><button data-cam="${it.no}" ${photos.length>=CONFIG.MAX_PHOTOS?"disabled":""}>${rb(t.cam)}</button>${photos.map((p,i)=>`<span class="thumb"><img src="${p.data}" alt=""><b data-del="${it.no}:${i}">×</b></span>`).join("")}</div>`;
+  }
+  if(showErr&&!it.free&&!a.r) html+=`<div class="err">${rb(t.need)}</div>`;
+  if(showErr&&a.r==="ng"&&!(a.c||"").trim()) html+=`<div class="err">${rb(t.needC)}</div>`;
+  html+=`</div>`;
+ }
+ app.innerHTML=html;
+ const c=counts();
+ bw.innerHTML=`<div class="bar"><div class="in"><div class="p">${rb(t.prog(c.done,c.total))}</div><button class="primary" id="send" ${sending?"disabled":""}>${rb(sending?t.sending:t.submit)}</button></div></div>`;
+ app.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{ const n=b.dataset.no; ans[n]=Object.assign(ans[n]||{},{r:b.dataset.r}); keepScroll(); });
+ app.querySelectorAll("textarea[data-c]").forEach(x=>x.oninput=()=>{ const n=x.dataset.c; ans[n]=Object.assign(ans[n]||{},{c:x.value}); });
+ app.querySelectorAll("[data-cam]").forEach(b=>b.onclick=()=>openCam(b.dataset.cam));
+ app.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{ const [n,i]=b.dataset.del.split(":"); ans[n].photos.splice(+i,1); keepScroll(); });
+ $("#send").onclick=submit;
+}
+function keepScroll(){ const y=window.scrollY; render(); window.scrollTo(0,y); }
+/* camera: in-app only. No file input anywhere on this page. */
+let stream=null, camNo=null;
+async function openCam(no){
+ try{ stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1920}},audio:false}); }
+ catch(e){ alert(tx().camErr.replace(RB,"$1")); return; }
+ camNo=no; const v=$("#video"); v.srcObject=stream; $("#cam").style.display="flex";
+}
+function closeCam(){ if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; } $("#cam").style.display="none"; }
+$("#camx").onclick=closeCam;
+$("#shot").onclick=()=>{
+ const v=$("#video"); if(!v.videoWidth) return;
+ const k=Math.min(1,CONFIG.MAX_PX/Math.max(v.videoWidth,v.videoHeight));
+ const c=document.createElement("canvas"); c.width=Math.round(v.videoWidth*k); c.height=Math.round(v.videoHeight*k);
+ c.getContext("2d").drawImage(v,0,0,c.width,c.height);
+ const data=c.toDataURL("image/jpeg",CONFIG.QUALITY);
+ const a=ans[camNo]=ans[camNo]||{}; a.photos=a.photos||[]; a.photos.push({data,capturedAt:new Date().toISOString()});
+ closeCam(); keepScroll();
+};
+async function submit(){
+ if(sending) return;
+ const t=tx(); showErr=true;
+ const bad=info.items.find(i=>!i.free&&(!(ans[i.no]&&ans[i.no].r)||(ans[i.no].r==="ng"&&!(ans[i.no].c||"").trim())));
+ if(bad){ render(); const el=document.getElementById("i"+bad.no); if(el) el.scrollIntoView({block:"center"}); return; }
+ sending=true; render();
+ const payload={t:TOKEN,lang,answers:info.items.map(i=>{const a=ans[i.no]||{}; return {no:i.no,result:i.free?"":a.r,comment:a.c||"",photos:(a.photos||[]).map(p=>({data:p.data,capturedAt:p.capturedAt}))};}).filter(a=>a.result||a.comment||a.photos.length)};
+ try{
+  let res;
+  if(!CONFIG.API_URL){ await new Promise(r=>setTimeout(r,600)); console.log("DEMO payload",payload); res={ok:true}; }
+  else{ const r=await fetch(CONFIG.API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(payload)}); res=await r.json(); }
+  if(res.ok){ info={finished:true}; }
+  else if(res.error==="duplicate"){ alert(t.dup.replace(RB,"$1")); }
+  else if(res.error==="already"){ info={error:"already"}; }
+  else { alert(t.fail.replace(RB,"$1")); }
+ }catch(e){ alert(t.fail.replace(RB,"$1")); }
+ sending=false; render();
+}
+async function boot(){
+ render();
+ if(!CONFIG.API_URL){ $("#demo").hidden=false; info={name:"サンプル 太郎",items:DEMO_ITEMS.map(i=>Object.assign({},i,{free:i.no>=23}))}; render(); return; }
+ try{
+  const r=await fetch(CONFIG.API_URL+"?action=info&t="+encodeURIComponent(TOKEN)); const j=await r.json();
+  info=j.ok?j:{error:j.error||"invalid"};
+  if(j.ok&&j.lang&&!localStorage.getItem("dormLang")) lang=j.lang;
+ }catch(e){ info={error:"invalid"}; }
+ render();
+}
+boot();
+</script>
+</body>
+</html>
